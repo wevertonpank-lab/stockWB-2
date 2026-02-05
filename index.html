@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>StockWB Pro v5.8</title>
+    
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="StockWB">
+    <meta name="mobile-web-app-capable" content="yes">
+    
+    <link rel="icon" type="image/png" href="https://img.icons8.com/ios-filled/512/lion.png">
+    <link rel="apple-touch-icon" href="https://img.icons8.com/ios-filled/512/lion.png">
+
+    <link rel="manifest" href="data:application/json;base64,ewogICJuYW1lIjogIlN0b2NrV0IgUHJvIiwKICAic2hvcnRfbmFtZSI6ICJTdG9ja1dCIiwKICAic3RhcnRfdXJsIjogIitpIiwKICAiZGlzcGxheSI6ICJzdGFuZGFsb25lIiwKICAiYmFja2dyb3VuZF9jb2xvciI6ICIjMGYxNzJhIiwKICAidGhlbWVfY29sb3IiOiAiIzBmMTcyYSIsCiAgImljb25zIjogWwogICAgewogICAgICAic3JjIjogImh0dHBzOi8vaW1nLmljb25zOC5jb20vaW9zLWZpbGxlZC81MTIvbGlvbi5wbmciLAogICAgICAic2l6ZXMiOiAiNTEyeDUxMiIsCiAgICAgICJ0eXBlIjogImltYWdlL3BuZyIsCiAgICAgICJwdXJwb3NlIjogImFueSBtYXNrYWJsZSIKICAgIH0KICBdCn0=">
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.25/jspdf.plugin.autotable.min.js"></script>
+
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;800&display=swap');
+        body { 
+            font-family: 'Plus Jakarta Sans', sans-serif; 
+            background-color: #f8fafc; 
+            overscroll-behavior-y: contain;
+        }
+        .glass-card { background: white; border: 1px solid #e2e8f0; border-radius: 2rem; }
+        .btn-venda { background: #1e293b; color: white; }
+        .btn-s1 { background: #eff6ff; color: #2563eb; border: 1px solid #dbeafe; }
+        .btn-s2 { background: #f0fdf4; color: #16a34a; border: 1px solid #dcfce7; }
+        .active-scale:active { transform: scale(0.96); transition: 0.1s; }
+        header { padding-top: env(safe-area-inset-top); }
+    </style>
+</head>
+<body class="pb-40">
+
+    <header class="bg-slate-900 text-white p-6 rounded-b-[3rem] shadow-2xl mb-6 border-b-4 border-blue-500">
+        <div class="max-w-4xl mx-auto flex justify-between items-center">
+            <div class="flex items-center gap-4">
+                <div class="w-14 h-14 bg-white rounded-2xl p-1 flex items-center justify-center overflow-hidden cursor-pointer" onclick="document.getElementById('inputLogo').click()">
+                    <img id="displayLogo" src="https://img.icons8.com/ios-filled/512/lion.png" class="max-w-full max-h-full object-contain">
+                </div>
+                <div>
+                    <input type="text" id="nomeEmpresa" oninput="salvarConfig()" placeholder="STOCKWB" class="bg-transparent text-lg font-black outline-none block w-full text-blue-400">
+                    <input type="text" id="nomeVendedor" oninput="salvarConfig()" placeholder="Vendedor" class="bg-transparent text-xs outline-none block w-full opacity-60">
+                </div>
+            </div>
+            <button onclick="baixarDados()" class="bg-blue-600 p-3 rounded-2xl active-scale shadow-lg">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" /></svg>
+            </button>
+        </div>
+        <input type="file" id="inputLogo" accept="image/*" class="hidden">
+    </header>
+
+    <main class="max-w-4xl mx-auto px-4 space-y-6">
+        <section class="glass-card p-6 shadow-sm space-y-4">
+            <div class="flex flex-wrap gap-3 items-end">
+                <div class="flex-1 min-w-[200px]">
+                    <label class="text-[10px] font-black text-slate-400 uppercase ml-2">Loja</label>
+                    <div class="flex gap-2">
+                        <select id="selectLoja" onchange="mudarLoja()" class="flex-1 p-4 bg-slate-50 border rounded-2xl text-sm font-bold outline-none"></select>
+                        <button onclick="addLoja()" class="bg-slate-800 text-white px-4 rounded-2xl font-black active-scale">+</button>
+                        <button onclick="delLoja()" class="bg-rose-100 text-rose-600 px-4 rounded-2xl font-black active-scale">×</button>
+                    </div>
+                </div>
+                <div class="flex-[2] min-w-[250px] relative">
+                    <input type="text" id="searchInput" placeholder="Pesquisar produto ou NCE..." class="w-full p-4 pl-12 bg-white border rounded-2xl text-sm font-bold shadow-inner outline-none focus:border-blue-500">
+                    <span class="absolute left-4 top-4 opacity-30">🔍</span>
+                </div>
+            </div>
+        </section>
+
+        <details class="bg-slate-100 rounded-3xl overflow-hidden border border-slate-200">
+            <summary class="p-4 text-center text-[10px] font-black text-slate-500 cursor-pointer uppercase">Importar Arquivos (ACA / GE)</summary>
+            <div class="p-6 grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div class="bg-white p-4 rounded-2xl border">
+                    <label class="block text-[9px] font-black text-slate-400 mb-1">ACA.TXT (Estoque)</label>
+                    <input type="file" id="fileEstoque" class="text-xs">
+                </div>
+                <div class="bg-white p-4 rounded-2xl border">
+                    <label class="block text-[9px] font-black text-slate-400 mb-1">GE.TXT (Seguros)</label>
+                    <input type="file" id="fileSeguro" class="text-xs">
+                </div>
+                <button onclick="enviarParaNuvem()" class="md:col-span-2 bg-slate-800 text-white p-4 rounded-2xl font-black text-xs active-scale">SINCRONIZAR TUDO</button>
+            </div>
+        </details>
+
+        <div id="results" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+    </main>
+
+    <div id="btnOrcamento" class="fixed bottom-6 left-1/2 -translate-x-1/2 w-[94%] max-w-lg hidden z-50">
+        <button onclick="abrirModal()" class="w-full bg-slate-900 text-white p-5 rounded-[2.5rem] shadow-2xl flex justify-between items-center border-t-4 border-blue-500 active-scale">
+            <div class="flex items-center gap-4">
+                <span class="bg-blue-600 text-white w-10 h-10 rounded-xl flex items-center justify-center font-black" id="badgeContador">0</span>
+                <span class="font-black text-[10px] uppercase">Itens</span>
+            </div>
+            <span class="font-black text-2xl" id="previewTotal">R$ 0,00</span>
+        </button>
+    </div>
+
+    <div id="modalOrcamento" class="fixed inset-0 bg-slate-900/90 z-[60] hidden flex items-end justify-center p-4">
+        <div class="bg-white w-full max-w-2xl rounded-[3rem] flex flex-col max-h-[90vh] overflow-hidden">
+            <div class="p-6 border-b flex justify-between items-center">
+                <h2 class="font-black text-sm uppercase">Resumo do Orçamento</h2>
+                <button onclick="fecharModal()" class="text-2xl text-slate-400 font-black">×</button>
+            </div>
+            <div id="listaOrcamento" class="p-6 overflow-y-auto flex-1 space-y-3 bg-slate-50"></div>
+            <div class="p-8 border-t space-y-4">
+                <div>
+                    <label class="text-[10px] font-black text-slate-400 uppercase ml-2">Observações</label>
+                    <textarea id="obsOrcamento" placeholder="Ex: Entrega em 24h, desconto especial..." class="w-full p-4 bg-slate-50 border rounded-2xl text-sm outline-none focus:border-blue-500 resize-none h-20"></textarea>
+                </div>
+                <div class="flex justify-between items-center px-2">
+                    <span class="text-xs font-black text-slate-400 uppercase">Total</span>
+                    <span id="totalOrcamento" class="text-3xl font-black text-blue-600">R$ 0,00</span>
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <button onclick="gerarPDF()" class="bg-rose-600 text-white p-5 rounded-2xl font-black text-[10px]">PDF</button>
+                    <button onclick="enviarWhatsApp()" class="bg-emerald-600 text-white p-5 rounded-2xl font-black text-[10px]">ZAP</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const SUPABASE_URL = 'https://luvbfuujuaxzrhjyyboa.supabase.co';
+        const SUPABASE_KEY = 'sb_publishable_jTaM0GxOTOiNg5q0c0yumg_xJU989jT';
+        const _supabase = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+        let dbEstoqueLocal = {}; let orcamento = []; let dadosSeguros = {}; let base64Logo = "";
+        let lojas = ["ACA", "IMP", "IDC", "SFB", "BJS", "CID", "SPB", "VNM", "BJT", "PGO", "RNP", "ULN", "VLD", "ITG"];
+
+        const TERMOS_MOVEIS = ["ARM.", "BALCAO", "BERCO", "BUFFET", "CABECEIRA", "CAD.", "CJ.", "COMODA", "COZ.", "CRIST.", "ESCRIV.", "EST.", "FRUTEIRA", "G-ROUPA", "GAVETEIRO", "KIT COZ.", "KIT COZINHA", "MESA", "MODELO", "PAINEL", "PENTEADEIRA", "RACK", "SOFA", "PUFF", "BOX (SOMMIER)", "COL-BOX", "COL. ESP", "COL. MOLA"];
+
+        const money = (v) => v.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+        function fixPrice(txt) {
+            if (!txt) return 0;
+            let val = txt.trim();
+            let lastComma = val.lastIndexOf(',');
+            let lastDot = val.lastIndexOf('.');
+            let separatorIndex = Math.max(lastComma, lastDot);
+            if (separatorIndex > val.length - 4) {
+                let inteiros = val.substring(0, separatorIndex).replace(/[^\d]/g, '');
+                let centavos = val.substring(separatorIndex + 1).replace(/[^\d]/g, '');
+                return parseFloat(inteiros + "." + centavos) || 0;
+            }
+            return parseFloat(val.replace(/[^\d]/g, '')) || 0;
+        }
+
+        document.getElementById('inputLogo').addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            const reader = new FileReader();
+            reader.onload = function(event) {
+                base64Logo = event.target.result;
+                document.getElementById('displayLogo').src = base64Logo;
+                localStorage.setItem('stok_logo', base64Logo);
+            };
+            if(file) reader.readAsDataURL(file);
+        });
+
+        function carregarLojas() {
+            const salvas = localStorage.getItem('stok_lojas');
+            if(salvas) lojas = JSON.parse(salvas);
+            document.getElementById('selectLoja').innerHTML = lojas.map(l => `<option value="${l}">${l}</option>`).join('');
+            document.getElementById('selectLoja').value = localStorage.getItem('stok_l') || 'ACA';
+        }
+
+        function addLoja() {
+            const nova = prompt("Digite a sigla da nova loja:");
+            if(nova) {
+                lojas.push(nova.toUpperCase());
+                lojas = [...new Set(lojas)];
+                localStorage.setItem('stok_lojas', JSON.stringify(lojas));
+                carregarLojas();
+            }
+        }
+
+        function delLoja() {
+            const atual = document.getElementById('selectLoja').value;
+            if(confirm(`Deseja excluir a loja ${atual}?`)) {
+                lojas = lojas.filter(l => l !== atual);
+                localStorage.setItem('stok_lojas', JSON.stringify(lojas));
+                carregarLojas();
+                baixarDados();
+            }
+        }
+
+        document.getElementById('fileSeguro').addEventListener('change', (e) => {
+            const r = new FileReader();
+            r.onload = () => {
+                const lines = r.result.split('\n');
+                dadosSeguros = {};
+                lines.forEach(l => {
+                    const nceMatch = l.match(/\s(\d{5,6})\s/);
+                    if (nceMatch) {
+                        const nce = nceMatch[1].trim();
+                        const matches = l.match(/(\d[\d\.,]*\d)/g) || [];
+                        if (matches.length >= 2) {
+                            const v1 = fixPrice(matches[matches.length - 2]);
+                            const v2 = fixPrice(matches[matches.length - 1]);
+                            dadosSeguros[nce] = { s1: Math.min(v1, v2), s2: Math.max(v1, v2) };
+                        } else if (matches.length === 1) {
+                            dadosSeguros[nce] = { s1: fixPrice(matches[0]), s2: 0 };
+                        }
+                    }
+                });
+                alert("✓ Seguros processados!");
+            };
+            r.readAsText(e.target.files[0]);
+        });
+
+        document.getElementById('fileEstoque').addEventListener('change', (e) => {
+            const r = new FileReader();
+            r.onload = () => {
+                const lines = r.result.split('\n');
+                dbEstoqueLocal = {};
+                lines.forEach(l => {
+                    if (l.includes('*') && l.length > 100) {
+                        const nce = l.substring(6, 13).trim();
+                        const desc = l.substring(39, 85).trim();
+                        const saldo = parseInt(l.substring(86, 96).trim()) || 0;
+                        const precoTxt = l.substring(105).trim().split(' ')[0];
+                        const preco = fixPrice(precoTxt);
+                        const s = dadosSeguros[nce] || { s1: 0, s2: 0 };
+                        const eMovel = TERMOS_MOVEIS.some(termo => desc.toUpperCase().includes(termo));
+                        const s2Final = eMovel ? 0 : s.s2;
+
+                        if (nce.length > 3) dbEstoqueLocal[nce] = { 
+                            cod: nce, desc, saldo, preco, s1: s.s1, s2: s2Final, isMovel: eMovel 
+                        };
+                    }
+                });
+                renderizar(Object.values(dbEstoqueLocal));
+                alert("✓ Estoque processado!");
+            };
+            r.readAsText(e.target.files[0]);
+        });
+
+        function renderizar(lista) {
+            document.getElementById('results').innerHTML = lista.map(p => {
+                const btnS2 = p.isMovel ? 
+                    `<div class="flex items-center justify-center bg-slate-50 rounded-2xl border border-dashed border-slate-200 p-3">
+                        <span class="text-[8px] font-black text-slate-400 uppercase">Móveis</span>
+                    </div>` :
+                    `<button onclick="${p.s2 > 0 ? `addOrcamento('${p.cod}', 2)` : ''}" class="${p.s2 <= 0 ? 'opacity-20 pointer-events-none' : 'btn-s2'} p-3 rounded-2xl text-[8px] font-black active-scale">2 ANOS<br><span class="text-[10px]">${p.s2 > 0 ? 'R$ '+money(p.s2) : '---'}</span></button>`;
+
+                return `
+                <div class="glass-card p-6 flex flex-col justify-between h-full shadow-sm">
+                    <div>
+                        <div class="flex justify-between items-start mb-4">
+                            <span class="text-[10px] font-black bg-slate-100 px-2 py-1 rounded">NCE ${p.cod}</span>
+                            <span class="text-xs font-black text-blue-600">ESTOQUE: ${p.saldo}</span>
+                        </div>
+                        <h2 class="text-[11px] font-bold uppercase text-slate-700 leading-tight mb-6 h-8 overflow-hidden">${p.desc}</h2>
+                    </div>
+                    <div class="grid grid-cols-3 gap-2">
+                        <button onclick="addOrcamento('${p.cod}', 0)" class="btn-venda p-3 rounded-2xl text-[8px] font-black active-scale shadow-md">VENDA<br><span class="text-[10px]">R$ ${money(p.preco)}</span></button>
+                        <button onclick="${p.s1 > 0 ? `addOrcamento('${p.cod}', 1)` : ''}" class="${p.s1 <= 0 ? 'opacity-20 pointer-events-none' : 'btn-s1'} p-3 rounded-2xl text-[8px] font-black active-scale">1 ANO<br><span class="text-[10px]">${p.s1 > 0 ? 'R$ '+money(p.s1) : '---'}</span></button>
+                        ${btnS2}
+                    </div>
+                </div>`;
+            }).join('');
+        }
+
+        function addOrcamento(c, t) {
+            const p = dbEstoqueLocal[c];
+            let d = "Venda", v = p.preco;
+            if (t === 1) { d = "+ Seg 1A"; v += p.s1; }
+            if (t === 2) { d = "+ Seg 2A"; v += p.s2; }
+            const item = orcamento.find(x => x.cod === c && x.det === d);
+            if(item) item.qtd++;
+            else orcamento.push({ cod: p.cod, desc: p.desc, valor: v, det: d, qtd: 1 });
+            atualizarBadge();
+        }
+
+        function atualizarBadge() {
+            const total = orcamento.reduce((a, x) => a + (x.valor * x.qtd), 0);
+            if(orcamento.length) {
+                document.getElementById('btnOrcamento').classList.remove('hidden');
+                document.getElementById('badgeContador').innerText = orcamento.reduce((a, x) => a + x.qtd, 0);
+                document.getElementById('previewTotal').innerText = `R$ ${money(total)}`;
+            } else document.getElementById('btnOrcamento').classList.add('hidden');
+        }
+
+        function renderModal() {
+            let t = 0;
+            document.getElementById('listaOrcamento').innerHTML = orcamento.map((x, i) => {
+                t += (x.valor * x.qtd);
+                return `
+                <div class="bg-white p-4 rounded-3xl flex justify-between items-center shadow-sm">
+                    <div class="flex-1">
+                        <div class="flex items-center gap-2 mb-1">
+                            <span class="text-[8px] font-black bg-slate-100 px-1 rounded">NCE ${x.cod}</span>
+                            <p class="text-[10px] font-black text-slate-700 uppercase leading-none">${x.desc}</p>
+                        </div>
+                        <p class="text-[9px] text-slate-400 font-bold">${x.det} • Unit: R$ ${money(x.valor)}</p>
+                    </div>
+                    <div class="flex items-center gap-2 ml-4">
+                        <button onclick="mudarQtd(${i}, -1)" class="w-8 h-8 bg-slate-100 rounded-xl font-black">-</button>
+                        <span class="text-xs font-black">${x.qtd}</span>
+                        <button onclick="mudarQtd(${i}, 1)" class="w-8 h-8 bg-slate-900 text-white rounded-xl font-black">+</button>
+                    </div>
+                </div>`;
+            }).join('');
+            document.getElementById('totalOrcamento').innerText = `R$ ${money(t)}`;
+        }
+
+        function mudarQtd(i, delta) { orcamento[i].qtd += delta; if(orcamento[i].qtd <= 0) orcamento.splice(i, 1); renderModal(); atualizarBadge(); }
+        function abrirModal() { document.getElementById('modalOrcamento').classList.remove('hidden'); renderModal(); }
+        function fecharModal() { document.getElementById('modalOrcamento').classList.add('hidden'); }
+
+        async function enviarParaNuvem() {
+            const l = document.getElementById('selectLoja').value;
+            const data = Object.values(dbEstoqueLocal);
+            const p = data.map(i => ({ 
+                cod: i.cod, descricao: i.desc, saldo: i.saldo, preco: i.preco, loja: l, seguro1: i.s1.toString(), seguro2: i.s2.toString() 
+            }));
+            await _supabase.from('produtos_aca').upsert(p, { onConflict: 'cod, loja' });
+            alert("✓ Dados Sincronizados!"); baixarDados();
+        }
+
+        async function baixarDados() {
+            const l = document.getElementById('selectLoja').value;
+            const { data } = await _supabase.from('produtos_aca').select('*').eq('loja', l);
+            if(data) {
+                dbEstoqueLocal = {};
+                data.forEach(p => {
+                    const eMovel = TERMOS_MOVEIS.some(termo => p.descricao.toUpperCase().includes(termo));
+                    dbEstoqueLocal[p.cod] = { 
+                        cod: p.cod, desc: p.descricao, saldo: p.saldo, preco: parseFloat(p.preco), s1: parseFloat(p.seguro1||0), s2: parseFloat(p.seguro2||0), isMovel: eMovel
+                    }
+                });
+                renderizar(Object.values(dbEstoqueLocal).sort((a,b) => a.desc.localeCompare(b.desc)));
+            }
+        }
+
+        function salvarConfig() { 
+            localStorage.setItem('stok_l', document.getElementById('selectLoja').value);
+            localStorage.setItem('stok_v', document.getElementById('nomeVendedor').value);
+            localStorage.setItem('stok_e', document.getElementById('nomeEmpresa').value);
+        }
+
+        window.onload = () => {
+            carregarLojas();
+            document.getElementById('nomeVendedor').value = localStorage.getItem('stok_v') || '';
+            document.getElementById('nomeEmpresa').value = localStorage.getItem('stok_e') || 'STOCKWB';
+            base64Logo = localStorage.getItem('stok_logo') || "";
+            if(base64Logo) document.getElementById('displayLogo').src = base64Logo;
+            baixarDados();
+        };
+
+        function mudarLoja() { salvarConfig(); baixarDados(); }
+
+        document.getElementById('searchInput').addEventListener('input', (e) => {
+            const t = e.target.value.toLowerCase();
+            renderizar(Object.values(dbEstoqueLocal).filter(p => p.desc.toLowerCase().includes(t) || p.cod.includes(t)));
+        });
+
+        function gerarPDF() {
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF();
+            const empresa = document.getElementById('nomeEmpresa').value || 'STOCKWB';
+            const obs = document.getElementById('obsOrcamento').value;
+            const vendedor = document.getElementById('nomeVendedor').value;
+            let currentY = 20;
+
+            if (base64Logo) {
+                try {
+                    doc.addImage(base64Logo, 'PNG', 14, 10, 25, 25);
+                    currentY = 40; 
+                } catch (e) { console.error(e); }
+            }
+
+            doc.setFontSize(18);
+            doc.setFont("helvetica", "bold");
+            doc.text(empresa, base64Logo ? 45 : 14, currentY - 10);
+            
+            doc.setFontSize(10);
+            doc.text(`Vendedor: ${vendedor}`, base64Logo ? 45 : 14, currentY - 4);
+
+            doc.autoTable({ 
+                startY: currentY + 5, 
+                head: [['NCE', 'ITEM', 'TIPO', 'UNIT.', 'QTD', 'TOTAL']], 
+                body: orcamento.map(i => [i.cod, i.desc, i.det, money(i.valor), i.qtd, money(i.valor * i.qtd)]),
+                headStyles: { fillColor: [30, 41, 59] },
+                didDrawPage: (data) => {
+                    currentY = data.cursor.y;
+                }
+            });
+
+            // Se houver observação, adiciona após a tabela
+            if (obs.trim() !== "") {
+                doc.setFontSize(10);
+                doc.setFont("helvetica", "bold");
+                doc.text("OBSERVAÇÕES:", 14, currentY + 15);
+                doc.setFont("helvetica", "normal");
+                
+                // Quebra o texto automaticamente para não sair da página
+                const splitObs = doc.splitTextToSize(obs, 180);
+                doc.text(splitObs, 14, currentY + 22);
+            }
+
+            doc.save(`Orcamento_${empresa.replace(/\s+/g, '_')}.pdf`);
+        }
+
+        function enviarWhatsApp() {
+            const obs = document.getElementById('obsOrcamento').value;
+            let m = `*ORÇAMENTO - ${document.getElementById('nomeEmpresa').value}*\n\n`;
+            orcamento.forEach(i => {
+                m += `✅ *[${i.cod}]* ${i.desc}\n    _${i.det}_ | ${i.qtd}x R$ ${money(i.valor)} = *R$ ${money(i.valor * i.qtd)}*\n\n`;
+            });
+            m += `*TOTAL: ${document.getElementById('totalOrcamento').innerText}*`;
+            if(obs) m += `\n\n*Obs:* _${obs}_`;
+            window.open(`https://api.whatsapp.com/send?text=${encodeURIComponent(m)}`);
+        }
+    </script>
+</body>
+</html>
